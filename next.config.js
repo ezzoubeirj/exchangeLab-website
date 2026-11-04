@@ -49,6 +49,27 @@ const nextConfig = {
           { key: 'Cache-Control', value: 'no-store, must-revalidate' },
         ],
       },
+      // Public pages must remain eligible for search and AI crawlers. Private
+      // pages opt out explicitly through their route metadata.
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'index, follow' },
+        ],
+      },
+      // Keep intentionally private registration routes out of search.
+      {
+        source: '/:locale/registration',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
+      {
+        source: '/:locale/cours-particuliers/inscription',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow' },
+        ],
+      },
     ];
   },
 };
