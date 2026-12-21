@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 
 const LanguageTest = dynamic(() => import("@/components/LanguageTest"), { ssr: false });
+const SpanishAdultTest = dynamic(() => import("@/components/SpanishAdultTest"), { ssr: false });
 
 const copy = {
   fr: {
@@ -114,7 +115,7 @@ export default function OneToOneRegistrationClient() {
     phone: "",
     country: "Morocco",
     age: "",
-    language: "English",
+    language: languages.find(language => language === searchParams.get("language")) || "English",
     packHours: initialPackHours,
     goals: "",
   });
@@ -188,6 +189,9 @@ export default function OneToOneRegistrationClient() {
   };
 
   if (step === "test") {
+    if (audience === "adults" && form.language === "Spanish") {
+      return <SpanishAdultTest onComplete={completePlacement} />;
+    }
     return <LanguageTest formData={testFormData} onComplete={completePlacement} />;
   }
 
