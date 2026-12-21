@@ -183,7 +183,7 @@ export default function OneToOneRegistrationClient() {
     const response = await fetch("/api/one-to-one/placement", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intakeToken, score: results.score, level: results.level }),
+      body: JSON.stringify({ intakeToken, score: results.score, level: results.level, answers: results.answers && form.language === "Spanish" && audience === "adults" ? results.answers : undefined }),
     });
     if (!response.ok) throw new Error("Placement update failed");
   };

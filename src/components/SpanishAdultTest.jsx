@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react"
 import { sections } from "./spanishAdultQuestions"
 
-const questions = sections.flatMap(section => section.questions)
+let offset = 0
+const groups = sections.map(section => {
+  const group = { ...section, offset }
+  offset += section.questions.length
+  return group
+})
+const pages = [groups.slice(0,1), groups.slice(1,2), groups.slice(2,5), groups.slice(5)]
+const titles = ["Gramática", "Vocabulario", "Comprensión lectora", "Comprensión auditiva"]
 const positions = "0212101202012011022100212010211020120210"
 const button = "rounded-full bg-[#315fa9] px-6 py-3 font-bold text-white disabled:opacity-60"
 
@@ -14,17 +21,12 @@ export default function SpanishAdultTest({ onComplete }) {
   const [answers, setAnswers] = useState({})
   const [status, setStatus] = useState("idle")
   const busy = useRef(false)
-  const section = sections[page]
-  const offset = sections.slice(0, page).reduce((n, s) => n + s.questions.length, 0)
-  const score = questions.filter((q, i) => answers[i] === q[1]).length
-  const band = score >= 32 ? "Intermediate" : score >= 20 ? "Pre-intermediate" : "Beginner"
-
   async function finish() {
     if (busy.current) return
     busy.current = true
     setStatus("saving")
     try {
-      await onComplete({ score, level: band + " 1" })
+      await onComplete({ answers: Array.from({ length: 40 }, (_, i) => answers[i] ?? null) })
       setStatus("done")
     } catch {
       busy.current = false
@@ -42,29 +44,31 @@ export default function SpanishAdultTest({ onComplete }) {
     if (!left && status === "idle") finish()
   }, [left, status])
 
-  useEffect(() => { window.scrollTo(0, 0) }, [page, deadline, status])
+  useEffect(() => { window.scrollTo({ top: 0, behavior: "instant" }) }, [page, deadline, status])
 
-  return <div lang="es" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-5 py-16 text-[#22345a]">
-    <h1 className="text-2xl font-bold">Prueba de nivel de español</h1>
+  return <div lang="fr" dir="ltr" className="mx-auto max-w-3xl space-y-6 px-5 pt-32 pb-20 min-h-[65vh] text-[#22345a]">
+    <h1 className="text-2xl font-bold">Test de niveau d’espagnol</h1>
     {!deadline ? <>
-      <p>40 preguntas · 25 minutos · 4 audios</p>
-      <p>Elige una respuesta por pregunta. Comprueba el sonido antes de empezar. Al terminar el tiempo se enviarán tus respuestas automáticamente.</p>
-      <button className={button} onClick={() => setDeadline(Date.now() + 1500000)}>Empezar</button>
-    </> : status === "done" ? <p role="status">Resultado guardado. Has acertado {score} de 40. Nivel orientativo: {band}.</p>
-      : status === "error" ? <div role="alert">No se ha podido guardar el resultado. <button className={button} onClick={finish}>Reintentar</button></div>
-      : status === "saving" ? <p>Guardando…</p> : <>
-        <div className="sticky top-0 z-10 flex justify-between rounded-xl bg-blue-50 p-4 font-bold">
-          <h2>{section.title || "Audio " + section.audio}</h2>
+      <p>40 questions · 25 minutes · 4 enregistrements</p>
+      <p>Choisissez une seule réponse par question. Vérifiez le son avant de commencer. Vos réponses seront envoyées automatiquement à la fin des 25 minutes.</p>
+      <button className={button} onClick={() => setDeadline(Date.now() + 1500000)}>Commencer</button>
+    </> : status === "done" ? <p role="status">Merci ! Vos réponses ont bien été enregistrées. Notre équipe vous contactera pour la suite de votre inscription.</p>
+      : status === "error" ? <div role="alert">Impossible d’enregistrer vos réponses. <button className={button} onClick={finish}>Réessayer</button></div>
+      : status === "saving" ? <p>Enregistrement en cours…</p> : <>
+        <div className="sticky top-20 z-10 flex justify-between rounded-xl bg-blue-50 p-4 font-bold">
+          <h2>{titles[page]} · {page + 1}/4</h2>
           <span role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>
         </div>
+        {pages[page].map(section => <section lang="es" key={section.offset} className="space-y-9 pt-4">
+        {page >= 2 && <h3 className="text-xl font-bold">{section.title || "Audio " + section.audio}</h3>}
         {section.text && <p className="rounded-xl bg-blue-50 p-5 leading-7">{section.text}</p>}
         {section.audio && <audio key={section.audio} controls preload="metadata" className="w-full" src={`/audio/spanish-adults/${section.audio}.mp3`} />}
         {section.questions.map(([prompt, correct, ...options], index) => {
-          const id = offset + index
+          const id = section.offset + index
           options.splice(Number(positions[id]), 0, correct)
           return <fieldset key={id}>
-            <legend className="mb-3 font-semibold">{id + 1}. {prompt}</legend>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <legend className="mb-4 font-semibold">{id + 1}. {prompt}</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
               {options.map(value => <label key={value} className="flex cursor-pointer items-center gap-2 rounded-xl border p-3 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50">
                 <input type="radio" name={String(id)} checked={answers[id] === value}
                   onChange={() => Date.now() < deadline && setAnswers({ ...answers, [id]: value })} />
@@ -73,10 +77,11 @@ export default function SpanishAdultTest({ onComplete }) {
             </div>
           </fieldset>
         })}
-        <div className="flex justify-between">
-          <button disabled={!page} className="disabled:invisible" onClick={() => setPage(page - 1)}>Anterior</button>
-          {page === sections.length - 1 ? <button className={button} onClick={finish}>Enviar respuestas</button>
-            : <button className={button} onClick={() => setPage(page + 1)}>Siguiente</button>}
+        </section>)}
+        <div className="flex justify-between pt-6">
+          <button disabled={!page} className="disabled:invisible" onClick={() => setPage(page - 1)}>Précédent</button>
+          {page === pages.length - 1 ? <button className={button} onClick={finish}>Envoyer mes réponses</button>
+            : <button className={button} onClick={() => setPage(page + 1)}>Suivant</button>}
         </div>
       </>}
   </div>
