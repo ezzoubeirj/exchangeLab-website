@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 
 const LanguageTest = dynamic(() => import("@/components/LanguageTest"), { ssr: false });
+const SpanishAdultTest = dynamic(() => import("@/components/SpanishAdultTest"), { ssr: false });
 
 const copy = {
   fr: {
@@ -114,7 +115,7 @@ export default function OneToOneRegistrationClient() {
     phone: "",
     country: "Morocco",
     age: "",
-    language: "English",
+    language: languages.find(language => language === searchParams.get("language")) || "English",
     packHours: initialPackHours,
     goals: "",
   });
@@ -182,12 +183,15 @@ export default function OneToOneRegistrationClient() {
     const response = await fetch("/api/one-to-one/placement", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ intakeToken, score: results.score, level: results.level }),
+      body: JSON.stringify({ intakeToken, score: results.score, level: results.level, answers: results.answers && form.language === "Spanish" && audience === "adults" ? results.answers : undefined }),
     });
     if (!response.ok) throw new Error("Placement update failed");
   };
 
   if (step === "test") {
+    if (audience === "adults" && form.language === "Spanish") {
+      return <SpanishAdultTest onComplete={completePlacement} />;
+    }
     return <LanguageTest formData={testFormData} onComplete={completePlacement} />;
   }
 

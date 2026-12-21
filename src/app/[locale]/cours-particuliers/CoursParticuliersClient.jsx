@@ -868,7 +868,8 @@ export default function CoursParticuliersClient({ audience = "kids" }) {
   const locale = useLocale();
   const router = useRouter();
   const [activeLanguage, setActiveLanguage] = useState("en");
-  const html = useMemo(() => getPageHtml(audience, locale), [audience, locale]);
+  // Keep the observed DOM nodes and their listeners intact across tab changes.
+  const html = useMemo(() => ({ __html: getPageHtml(audience, locale) }), [audience, locale]);
 
   useEffect(() => setActiveLanguage("en"), [audience, locale]);
 
@@ -934,7 +935,8 @@ export default function CoursParticuliersClient({ audience = "kids" }) {
       const onEnroll = () => {
         const pack = button.dataset.packHours;
         const packQuery = audience === "adults" && pack ? `&pack=${pack}` : "";
-        router.push(`/cours-particuliers/inscription?audience=${audience}${packQuery}`);
+        const language = { en: "English", es: "Spanish", fr: "French", ar: "Arabic" }[root.dataset.activeLanguage];
+        router.push(`/cours-particuliers/inscription?audience=${audience}${packQuery}&language=${language}`);
       };
       button.addEventListener("click", onEnroll);
       cleanups.push(() => button.removeEventListener("click", onEnroll));
@@ -993,7 +995,7 @@ export default function CoursParticuliersClient({ audience = "kids" }) {
         data-audience={audience}
         data-active-language={activeLanguage}
         onClick={handleRootClick}
-        dangerouslySetInnerHTML={{ __html: html }}
+        dangerouslySetInnerHTML={html}
       />
       <nav
         dir={locale === "ar" ? "rtl" : "ltr"}
